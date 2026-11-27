@@ -38,7 +38,7 @@ def index():
     try:
         start_time = time.time()
         response = requests.get(url)
-        duration = time.time() - start_time
+        duration = (time.time() - start_time) * 1000
         api_duration.set(duration, {"choice": choice})
 
         log.info("*** Called backend %s with choice %s and it took %s ms", url, choice, duration)

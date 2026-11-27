@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: otel-collector
+    static_configs:
+      # The collector runs on your machine, outside Docker
+      - targets: ["host.docker.internal:8889"]

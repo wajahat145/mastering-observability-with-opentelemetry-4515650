@@ -13,6 +13,10 @@ exporters:
     verbosity: detailed
     sampling_initial: 1 
     sampling_thereafter: 5
+  # Exposes received metrics for Prometheus to scrape
+  prometheus:
+    endpoint: localhost:8889
+    add_metric_suffixes: false
   otlp/jaeger:
     endpoint: localhost:5317
     tls:
@@ -30,3 +34,7 @@ service:
       receivers: [otlp]
       processors: [batch]
       exporters: [otlp/jaeger, debug]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheus]
