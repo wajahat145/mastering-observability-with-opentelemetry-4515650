@@ -1,5 +1,5 @@
 const express = require("express");
-const { trace } = require("@opentelemetry/api");
+const { trace, SpanStatusCode } = require("@opentelemetry/api");
 
 const router = express.Router();
 const { MongoClient } = require("mongodb");
@@ -20,7 +20,13 @@ function fibonacci(n) {
 
 /* GET home page. */
 router.get("/", async (req, res, next) => {
+  const requestSpan = trace.getActiveSpan();
   try {
+    if (req.query.choice) {
+      // Attribute: filter traces by vote in Jaeger
+      requestSpan?.setAttribute("vote.choice", req.query.choice);
+    }
+
     await client.connect({ useNewUrlParser: true });
 
     const database = client.db("voting");
@@ -37,6 +43,12 @@ router.get("/", async (req, res, next) => {
     const spaces = await votes.countDocuments({ choice: "spaces" });
     const tabs = await votes.countDocuments({ choice: "tabs" });
 
+    // Event: a timestamped note on the span
+    requestSpan?.addEvent("votes.counted", {
+      "votes.spaces": spaces,
+      "votes.tabs": tabs
+    });
+
     if (Math.random() < 0.5 && req.query.choice === "tabs") {
       tracer.startActiveSpan("fibonacci", (span) => {
         fibonacci(40);
@@ -49,6 +61,9 @@ router.get("/", async (req, res, next) => {
       tabs
     });
   } catch (err) {
+    // Record the error and mark the span as failed
+    requestSpan?.recordException(err);
+    requestSpan?.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
     return next(err);
   }
 });
